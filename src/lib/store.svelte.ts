@@ -226,6 +226,9 @@ export function nextAttention() {
   }
 }
 
+/** The web preview pane: the page to show (null = closed); `n` counts requests so the same link can be opened again. */
+export const preview = $state({ url: null as string | null, n: 0 });
+
 // ---- tree edits ----
 // Terminals created this session that still owe their group's startup script. Not saved: the script runs on the
 // terminal's first start only, never when it restarts or the app reopens.

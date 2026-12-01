@@ -11,7 +11,7 @@ import { Unicode11Addon } from "@xterm/addon-unicode11";
 import { WebglAddon } from "@xterm/addon-webgl";
 import { SearchAddon, type ISearchOptions } from "@xterm/addon-search";
 import "@xterm/xterm/css/xterm.css";
-import { app, findTerm, status, openGroup, activate, takeStartup, removeTerm } from "./store.svelte";
+import { app, findTerm, status, openGroup, activate, takeStartup, removeTerm, preview } from "./store.svelte";
 import { detectAgent, resumeFor, isMac, isLight, fileUrlPath, findPaths } from "./util";
 
 type Live = {
@@ -193,7 +193,9 @@ function keyAction(e: KeyboardEvent, term: Terminal): string | (() => void) | nu
 const folder = (id: string) => { const t = findTerm(id)?.t; return t?.lastCwd || t?.cwd || "~"; };
 
 /** Web links go to the browser; files and folders are shown in the file manager, never run. */
-function openLink(id: string, uri: string) {
+function openLink(id: string, uri: string, e?: MouseEvent) {
+  // ⌘⇧-click (Ctrl+Shift+click): show the page in the preview pane, beside the terminals
+  if (/^https?:/i.test(uri) && e?.shiftKey && (isMac ? e.metaKey : e.ctrlKey)) return void ((preview.url = uri), preview.n++);
   if (/^(https?|mailto):/i.test(uri)) return void openUrl(uri).catch(() => {});
   if (/^[a-z][\w+.-]+:/i.test(uri) && !/^file:/i.test(uri)) return; // some other scheme: leave it alone
   invoke("reveal_path", { cwd: folder(id), path: /^file:/i.test(uri) ? fileUrlPath(uri) : uri }).catch(() => {});
@@ -205,11 +207,11 @@ function create(id: string, host: HTMLElement): Live {
   el.className = "term";
   host.appendChild(el);
 
-  const open = (uri: string) => openLink(id, uri);
+  const open = (uri: string, e?: MouseEvent) => openLink(id, uri, e);
   // linkHandler: hyperlinks the program marks itself (agents do); xterm's default asks with confirm(), which a webview has not.
   const term = new Terminal({
     allowProposedApi: true, cursorBlink: true, scrollback: 10000, ...termOptions(),
-    linkHandler: { allowNonHttpProtocols: true, activate: (_e, uri) => open(uri) },
+    linkHandler: { allowNonHttpProtocols: true, activate: (e, uri) => open(uri, e) },
   });
   const fit = new FitAddon();
   term.loadAddon(fit);
@@ -220,7 +222,7 @@ function create(id: string, host: HTMLElement): Live {
   });
   term.loadAddon(new Unicode11Addon());
   term.unicode.activeVersion = "11";
-  term.loadAddon(new WebLinksAddon((_e, uri) => open(uri)));
+  term.loadAddon(new WebLinksAddon((e, uri) => open(uri, e)));
   // Paths in the output that exist on this machine are links too.
   term.registerLinkProvider({
     provideLinks(y, done) {

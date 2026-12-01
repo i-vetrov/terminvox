@@ -80,6 +80,18 @@ Processes don't survive app restart, but each terminal reopens where it was:
 
 Click a web link in a terminal to open it in your browser. Click a file or folder path to show it in Finder (Explorer on Windows, the file manager on Linux): a folder is opened, a file is selected in its folder and never run. Only paths that exist on this machine become links; relative ones are looked up in the terminal's current folder. Links the program marks itself (agents do this) work the same way.
 
+### Web preview
+
+⌘⇧-click a web link (Ctrl+Shift+click on Windows and Linux) to show the page in a pane beside the terminals, in the place of the changes pane. It only displays pages: there is no address bar, history or bookmarks. The header shows the site you are on, and has buttons for a phone-sized view, opening the page in your browser, reload and close.
+
+The page runs in a separate system web view, not inside the app's own page:
+
+- It cannot call any TerminVox command, so it cannot reach your terminals, files or settings.
+- Its storage is private and is thrown away when the pane closes, so you are never signed in there.
+- Only `http` and `https` pages load. Pop-ups, new windows and downloads are blocked (a link that wants a new tab opens in the pane), and camera, microphone and location requests are refused.
+
+While the page has keyboard focus, the app's shortcuts go to the page. Click a terminal to get them back.
+
 ## Exact "waiting for you" status
 
 Settings → *Exact “waiting for you” status* → **Install** adds a hook to Claude Code (`~/.claude/settings.json`: `UserPromptSubmit`, `Stop`, `Notification`) and/or Codex (`~/.codex/config.toml`: `notify`). A backup (`*.terminvox.bak`) is written first; **Remove** takes the hooks out again and leaves your own hooks alone. Codex is skipped if you already have your own `notify`.

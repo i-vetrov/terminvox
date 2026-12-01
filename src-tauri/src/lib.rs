@@ -1,6 +1,7 @@
 mod git;
 mod history;
 mod hooks;
+mod preview;
 use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::sync::Mutex;
@@ -481,6 +482,7 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_opener::init())
         .manage(Sessions::default())
+        .manage(preview::Preview::default())
         .setup(|app| {
             hooks::start(app.handle().clone());
             // Earlier identifiers, newest first: move their settings/layout folders over once.
@@ -548,7 +550,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             list_fonts,
-            pty_spawn, pty_write, pty_resize, pty_kill, load_json, save_json, pty_running, pty_snapshot, pty_kill_all, quit, hooks::hooks_status, hooks::hooks_set, history::shell_history, git::git_changes, paths_exist, reveal_path
+            pty_spawn, pty_write, pty_resize, pty_kill, load_json, save_json, pty_running, pty_snapshot, pty_kill_all, quit, hooks::hooks_status, hooks::hooks_set, history::shell_history, git::git_changes, paths_exist, reveal_path, preview::preview_open, preview::preview_place, preview::preview_reload, preview::preview_close
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

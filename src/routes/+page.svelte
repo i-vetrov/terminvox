@@ -7,7 +7,8 @@
   import Sidebar from "$lib/Sidebar.svelte";
   import Settings from "$lib/Settings.svelte";
   import Diff from "$lib/Diff.svelte";
-  import { app, status, load, saveNow, activate, splitWith, closePane, focusPane, closeTab, moveTab, previousTab, cycleTab, zoom, nextAttention, addTerm, nextName, findTerm, allTerms, type Term, type Group } from "$lib/store.svelte";
+  import Preview from "$lib/Preview.svelte";
+  import { app, status, load, saveNow, activate, splitWith, closePane, focusPane, closeTab, moveTab, previousTab, cycleTab, zoom, nextAttention, addTerm, nextName, findTerm, preview, allTerms, type Term, type Group } from "$lib/store.svelte";
   import { show, showGroup, fitVisible, focusActive, restart, paste, applySettings, termTheme, mode, forcedMode, termForRun, snapshot, find, endFind, found } from "$lib/terms.svelte";
   import { dnd, draggable } from "$lib/dnd.svelte";
   import { update, startUpdateChecks, installAndRestart } from "$lib/update.svelte";
@@ -189,9 +190,18 @@
 
   // the changes pane takes room from the terminals: refit them, and give the keyboard back when it closes
   $effect(() => {
-    if (!diffOpen) untrack(focusActive);
+    if (!diffOpen && !preview.url) untrack(focusActive);
     tick().then(fitVisible);
   });
+  // the changes pane and the web preview share one place: opening either closes the other
+  $effect(() => {
+    preview.n;
+    if (preview.url) diffOpen = false;
+  });
+  function toggleDiff() {
+    diffOpen = !diffOpen;
+    if (diffOpen) preview.url = null;
+  }
 
   $effect(() => {
     JSON.stringify(app.settings); // track every setting
@@ -246,7 +256,7 @@
     if (appKey(e, "J")) return run(nextAttention);
     if (appKey(e, "T")) return run(() => newTerm());
     if (appKey(e, "D")) return run(() => newTerm(undefined, true));
-    if (appKey(e, "G")) return run(() => (diffOpen = !diffOpen));
+    if (appKey(e, "G")) return run(toggleDiff);
     if (appKey(e, "W")) return run(() => app.active && closeTab(app.active));
     const paneMod = isMac ? e.metaKey && e.altKey : e.ctrlKey && e.altKey;
     if (paneMod && e.key === "ArrowLeft") return run(() => focusPane(-1));
@@ -335,7 +345,7 @@
           >Restart to update · {update.version}</button
         >
       {/if}
-      <button class="settings-btn" class:on={diffOpen} title="Uncommitted changes ({K.app('G')})" aria-label="Uncommitted changes" aria-pressed={diffOpen} onclick={() => (diffOpen = !diffOpen)}>
+      <button class="settings-btn" class:on={diffOpen} title="Uncommitted changes ({K.app('G')})" aria-label="Uncommitted changes" aria-pressed={diffOpen} onclick={toggleDiff}>
         <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
           <path d="M8 2.5v5M5.5 5h5M5.5 12h5" />
         </svg>
@@ -380,6 +390,7 @@
         </div>
       {/each}
       {#if diffOpen && app.active}<Diff onClose={() => (diffOpen = false)} />{/if}
+      {#if preview.url}<Preview onClose={() => (preview.url = null)} covered={!!(quick || hist || naming || editing || editingGroup || settingsOpen || quitting)} />{/if}
       {#if ready && !app.active}
         <div class="empty">
           <p>No terminal open</p>

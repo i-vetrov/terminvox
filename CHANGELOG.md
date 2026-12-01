@@ -3,6 +3,10 @@
 Each `## version` section below becomes the text of that GitHub release, and https://terminvox.dev/releases shows it.
 `npm run release` refuses to run until the new version has a section here.
 
+## 0.1.6
+
+- Web preview: ⌘⇧-click a web link in a terminal (Ctrl+Shift+click on Windows and Linux) to see the page in a pane beside your terminals, with a phone-sized view. The page is isolated from the app and its storage is private.
+
 ## 0.1.5
 
 - Leaving a shell with `exit` or Ctrl+D now closes its tab and removes the terminal from the sidebar.
