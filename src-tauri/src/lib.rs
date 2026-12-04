@@ -87,6 +87,21 @@ async fn read_text(cwd: String, path: String) -> Result<TextFile, String> {
     Ok(TextFile { path: p.to_string_lossy().into(), text })
 }
 
+/// Picture formats a web view shows; the file preview pane reads nothing else as a picture.
+const IMAGES: [&str; 10] = ["png", "jpg", "jpeg", "gif", "webp", "avif", "bmp", "ico", "apng", "svg"];
+
+/// A clicked picture's bytes, for the file preview pane (it shows them in an <img>, where nothing in the file can run).
+#[tauri::command]
+async fn read_image(cwd: String, path: String) -> Result<tauri::ipc::Response, String> {
+    let p = resolve(&cwd, &path);
+    let ext = p.extension().and_then(|e| e.to_str()).unwrap_or("").to_lowercase();
+    let meta = std::fs::metadata(&p).map_err(|e| e.to_string())?;
+    if !IMAGES.contains(&ext.as_str()) || !meta.is_file() || meta.len() > 50 << 20 {
+        return Err("Not a picture of up to 50 MB".into());
+    }
+    std::fs::read(&p).map(tauri::ipc::Response::new).map_err(|e| e.to_string())
+}
+
 /// The shell to run: the one chosen in Settings, else the user's login shell / PowerShell.
 fn shell_command(chosen: &str) -> CommandBuilder {
     let program = match chosen.trim() {
@@ -572,7 +587,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             list_fonts,
-            pty_spawn, pty_write, pty_resize, pty_kill, load_json, save_json, pty_running, pty_snapshot, pty_kill_all, quit, hooks::hooks_status, hooks::hooks_set, history::shell_history, git::git_changes, paths_exist, reveal_path, read_text, preview::preview_open, preview::preview_place, preview::preview_reload, preview::preview_close
+            pty_spawn, pty_write, pty_resize, pty_kill, load_json, save_json, pty_running, pty_snapshot, pty_kill_all, quit, hooks::hooks_status, hooks::hooks_set, history::shell_history, git::git_changes, paths_exist, reveal_path, read_text, read_image, preview::preview_open, preview::preview_place, preview::preview_reload, preview::preview_close
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
@@ -591,6 +606,11 @@ mod tests {
         assert!(read("b.bin").is_err());
         assert!(read(".").is_err());
         assert!(read("missing.txt").is_err());
+        let image = |p: &str| tauri::async_runtime::block_on(crate::read_image(dir.to_string_lossy().into(), p.into()));
+        std::fs::write(dir.join("a.PNG"), [1u8, 2, 3]).unwrap();
+        assert!(image("a.PNG").is_ok());
+        assert!(image("a.md").is_err()); // not a picture: never handed over as bytes
+        assert!(image("b.bin").is_err());
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

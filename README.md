@@ -82,9 +82,15 @@ Click a web link in a terminal to open it in your browser. Click a file or folde
 
 ### File preview
 
-⌘-click a file path (Ctrl+click on Windows and Linux) to read the file in a pane beside the terminals, in the place of the changes pane. Source code is shown with line numbers and syntax colors. A Markdown file is shown as a formatted page; the Raw button in the header switches to its source and back. The pane is read-only.
+⌘-click a file path (Ctrl+click on Windows and Linux) to see the file in a pane beside the terminals, in the place of the changes pane. The pane is read-only.
 
-It shows text files of up to 1 MB. Anything else (a folder, an image, a bigger file) is shown in the file manager as with a plain click. In a formatted Markdown page, HTML inside the file is shown as text and images are not loaded; web links open in your browser.
+- **Source code** is shown with line numbers and syntax colors. A path with a line number, like `src/app.ts:42`, opens at that line and marks it.
+- **Markdown** is shown as a formatted page; the Raw button in the header switches to its source and back. Links to other files of the project open in the pane, and links to headings scroll to them.
+- **Pictures** are shown fitted to the pane, with their size in the header: PNG, JPEG, GIF, WebP, AVIF, BMP, ICO and SVG. For an SVG the Raw button shows its source.
+
+It shows text files of up to 1 MB and pictures of up to 50 MB. Anything else (a folder, a binary file) is shown in the file manager as with a plain click.
+
+Nothing in a file can run: HTML inside a Markdown file is shown as text, and an SVG is only drawn as a picture. A Markdown page shows the pictures that are on your machine. A picture on a server stays a link, because loading it by itself would send that server whatever its address carries. Web links open in your browser.
 
 ### Web preview
 

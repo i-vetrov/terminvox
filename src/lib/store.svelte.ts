@@ -227,8 +227,27 @@ export function nextAttention() {
 }
 
 /** The web preview pane: the page to show (null = closed); `n` counts requests so the same link can be opened again. */
-// the pane beside the terminals: a web page (url) or a text file, never both
-export const preview = $state({ url: null as string | null, file: null as { path: string; text: string } | null, n: 0 });
+// the pane beside the terminals: a web page (url) or a file, never both
+/** A file in the preview pane: its text, or a picture as a blob: address. `line`: where to start reading. */
+export type FileView = { cwd: string; path: string; text?: string; image?: string; line?: number };
+export const preview = $state({ url: null as string | null, file: null as FileView | null, n: 0 });
+
+// what a web view shows as a picture (the same list as IMAGES in src-tauri/src/lib.rs)
+const IMAGE: Record<string, string> = { png: "image/png", apng: "image/apng", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", avif: "image/avif", bmp: "image/bmp", ico: "image/x-icon", svg: "image/svg+xml" };
+export const extOf = (path: string) => /\.([^.\\/]+)$/.exec(path)?.[1].toLowerCase() ?? "";
+/** A picture file as a blob: address for an <img>. The caller revokes it. */
+export const readImage = async (cwd: string, path: string) =>
+  URL.createObjectURL(new Blob([await invoke<ArrayBuffer>("read_image", { cwd, path })], { type: IMAGE[extOf(path)] }));
+
+/** Show a file in the preview pane. Fails for what the pane cannot show (a folder, a binary file, a very big one). */
+export async function openFile(cwd: string, path: string, line?: number) {
+  const ext = extOf(path);
+  // an SVG is read as text: the pane draws it, and can show its source too
+  const file: FileView = IMAGE[ext] && ext !== "svg" ? { cwd, path, image: await readImage(cwd, path) } : { cwd: "/", ...(await invoke<{ path: string; text: string }>("read_text", { cwd, path })), line };
+  preview.file = file;
+  preview.url = null;
+  preview.n++;
+}
 
 // ---- tree edits ----
 // Terminals created this session that still owe their group's startup script. Not saved: the script runs on the

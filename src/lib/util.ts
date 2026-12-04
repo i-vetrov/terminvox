@@ -291,12 +291,15 @@ export function fileUrlPath(url: string): string {
 /** Things in one line of output that look like file paths, with their columns (end exclusive).
  *  Loose on purpose ("and/or" matches): the caller keeps only the ones that exist on disk.
  *  ponytail: no spaces in paths and one screen row at a time; a path wrapped over two rows is not a link. */
-export function findPaths(line: string): { path: string; start: number; end: number }[] {
+export function findPaths(line: string): { path: string; start: number; end: number; line?: number }[] {
   const text = line.replace(/[a-z][\w+.-]*:\/\/\S+/gi, (url) => " ".repeat(url.length)); // web links are not paths
-  const out: { path: string; start: number; end: number }[] = [];
+  const out: { path: string; start: number; end: number; line?: number }[] = [];
   for (const m of text.matchAll(/(?:[A-Za-z]:(?=[\\/])|~(?=[\\/]))?[\w.@%+\\/-]+/g)) {
     const path = m[0].replace(/\.+$/, "");
-    if (/[\\/]/.test(path) && /\w/.test(path)) out.push({ path, start: m.index, end: m.index + path.length });
+    if (!/[\\/]/.test(path) || !/\w/.test(path)) continue;
+    const end = m.index + path.length;
+    const at = /^:(\d+)(:\d+)?/.exec(text.slice(end)); // src/a.ts:12 or src/a.ts:12:5, as compilers and agents print it
+    out.push(at ? { path, start: m.index, end: end + at[0].length, line: +at[1] } : { path, start: m.index, end });
   }
   return out;
 }

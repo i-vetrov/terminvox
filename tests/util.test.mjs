@@ -135,4 +135,7 @@ assert.deepEqual(paths("see https://terminvox.dev/privacy or ./a/b"), ["./a/b"])
 assert.deepEqual(paths("C:\\work\\api\\a.ts (/usr/local/bin)"), ["C:\\work\\api\\a.ts", "/usr/local/bin"]);
 assert.deepEqual(paths("no paths here: 12, done."), []);
 assert.deepEqual(findPaths("x /tmp/a.")[0], { path: "/tmp/a", start: 2, end: 8 });
+assert.deepEqual(findPaths("at src/a.ts:12:5)")[0], { path: "src/a.ts", start: 3, end: 16, line: 12 });
+assert.deepEqual(findPaths("src/a.ts:12.")[0], { path: "src/a.ts", start: 0, end: 11, line: 12 });
+assert.equal(findPaths("src/a.ts: 12")[0].line, undefined);
 console.log("links ok");

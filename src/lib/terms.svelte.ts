@@ -11,7 +11,7 @@ import { Unicode11Addon } from "@xterm/addon-unicode11";
 import { WebglAddon } from "@xterm/addon-webgl";
 import { SearchAddon, type ISearchOptions } from "@xterm/addon-search";
 import "@xterm/xterm/css/xterm.css";
-import { app, findTerm, status, openGroup, activate, takeStartup, removeTerm, preview } from "./store.svelte";
+import { app, findTerm, status, openGroup, activate, takeStartup, removeTerm, preview, openFile } from "./store.svelte";
 import { detectAgent, resumeFor, isMac, isLight, fileUrlPath, findPaths } from "./util";
 
 type Live = {
@@ -193,17 +193,18 @@ function keyAction(e: KeyboardEvent, term: Terminal): string | (() => void) | nu
 const folder = (id: string) => { const t = findTerm(id)?.t; return t?.lastCwd || t?.cwd || "~"; };
 
 /** Web links go to the browser; files and folders are shown in the file manager, never run. */
-function openLink(id: string, uri: string, e?: MouseEvent) {
+function openLink(id: string, uri: string, e?: MouseEvent, line?: number) {
   const mod = isMac ? e?.metaKey : e?.ctrlKey;
   // ⌘⇧-click (Ctrl+Shift+click): show the page in the preview pane, beside the terminals
   if (/^https?:/i.test(uri) && e?.shiftKey && mod) return void ((preview.url = uri), (preview.file = null), preview.n++);
   if (/^(https?|mailto):/i.test(uri)) return void openUrl(uri).catch(() => {});
   if (/^[a-z][\w+.-]+:/i.test(uri) && !/^file:/i.test(uri)) return; // some other scheme: leave it alone
-  const args = { cwd: folder(id), path: /^file:/i.test(uri) ? fileUrlPath(uri) : uri };
-  const reveal = () => invoke("reveal_path", args).catch(() => {});
-  if (!mod) return void reveal();
-  // ⌘-click (Ctrl+click): read a text file in the preview pane; folders and binary files still go to the file manager
-  invoke<{ path: string; text: string }>("read_text", args).then((file) => ((preview.file = file), (preview.url = null), preview.n++), reveal);
+  const cwd = folder(id);
+  const path = /^file:/i.test(uri) ? fileUrlPath(uri) : uri;
+  const reveal = () => invoke("reveal_path", { cwd, path }).catch(() => {});
+  // ⌘-click (Ctrl+click): read a text file or look at a picture in the preview pane; the rest still goes to the file manager
+  if (mod) openFile(cwd, path, line).catch(reveal);
+  else reveal();
 }
 
 // ---- lifecycle ----
@@ -212,7 +213,7 @@ function create(id: string, host: HTMLElement): Live {
   el.className = "term";
   host.appendChild(el);
 
-  const open = (uri: string, e?: MouseEvent) => openLink(id, uri, e);
+  const open = (uri: string, e?: MouseEvent, line?: number) => openLink(id, uri, e, line);
   // linkHandler: hyperlinks the program marks itself (agents do); xterm's default asks with confirm(), which a webview has not.
   const term = new Terminal({
     allowProposedApi: true, cursorBlink: true, scrollback: 10000, ...termOptions(),
@@ -234,7 +235,7 @@ function create(id: string, host: HTMLElement): Live {
       const found = findPaths(term.buffer.active.getLine(y - 1)?.translateToString(true) ?? "");
       if (!found.length) return done(undefined);
       invoke<boolean[]>("paths_exist", { cwd: folder(id), paths: found.map((f) => f.path) }).then(
-        (ok) => done(found.filter((_, i) => ok[i]).map((f) => ({ text: f.path, range: { start: { x: f.start + 1, y }, end: { x: f.end, y } }, activate: (e) => open(f.path, e) }))),
+        (ok) => done(found.filter((_, i) => ok[i]).map((f) => ({ text: f.path, range: { start: { x: f.start + 1, y }, end: { x: f.end, y } }, activate: (e) => open(f.path, e, f.line) }))),
         () => done(undefined),
       );
     },
