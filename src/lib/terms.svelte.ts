@@ -194,11 +194,16 @@ const folder = (id: string) => { const t = findTerm(id)?.t; return t?.lastCwd ||
 
 /** Web links go to the browser; files and folders are shown in the file manager, never run. */
 function openLink(id: string, uri: string, e?: MouseEvent) {
+  const mod = isMac ? e?.metaKey : e?.ctrlKey;
   // ⌘⇧-click (Ctrl+Shift+click): show the page in the preview pane, beside the terminals
-  if (/^https?:/i.test(uri) && e?.shiftKey && (isMac ? e.metaKey : e.ctrlKey)) return void ((preview.url = uri), preview.n++);
+  if (/^https?:/i.test(uri) && e?.shiftKey && mod) return void ((preview.url = uri), (preview.file = null), preview.n++);
   if (/^(https?|mailto):/i.test(uri)) return void openUrl(uri).catch(() => {});
   if (/^[a-z][\w+.-]+:/i.test(uri) && !/^file:/i.test(uri)) return; // some other scheme: leave it alone
-  invoke("reveal_path", { cwd: folder(id), path: /^file:/i.test(uri) ? fileUrlPath(uri) : uri }).catch(() => {});
+  const args = { cwd: folder(id), path: /^file:/i.test(uri) ? fileUrlPath(uri) : uri };
+  const reveal = () => invoke("reveal_path", args).catch(() => {});
+  if (!mod) return void reveal();
+  // ⌘-click (Ctrl+click): read a text file in the preview pane; folders and binary files still go to the file manager
+  invoke<{ path: string; text: string }>("read_text", args).then((file) => ((preview.file = file), (preview.url = null), preview.n++), reveal);
 }
 
 // ---- lifecycle ----
@@ -229,7 +234,7 @@ function create(id: string, host: HTMLElement): Live {
       const found = findPaths(term.buffer.active.getLine(y - 1)?.translateToString(true) ?? "");
       if (!found.length) return done(undefined);
       invoke<boolean[]>("paths_exist", { cwd: folder(id), paths: found.map((f) => f.path) }).then(
-        (ok) => done(found.filter((_, i) => ok[i]).map((f) => ({ text: f.path, range: { start: { x: f.start + 1, y }, end: { x: f.end, y } }, activate: () => open(f.path) }))),
+        (ok) => done(found.filter((_, i) => ok[i]).map((f) => ({ text: f.path, range: { start: { x: f.start + 1, y }, end: { x: f.end, y } }, activate: (e) => open(f.path, e) }))),
         () => done(undefined),
       );
     },

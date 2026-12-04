@@ -65,6 +65,28 @@ async fn reveal_path(app: tauri::AppHandle, cwd: String, path: String) -> Result
     }
 }
 
+#[derive(serde::Serialize)]
+struct TextFile {
+    path: String,
+    text: String,
+}
+
+/// A clicked file's text, for the file preview pane. Refuses what the pane cannot show
+/// (folders, binary files, anything over 1 MB); the caller then shows the path in the file manager.
+#[tauri::command]
+async fn read_text(cwd: String, path: String) -> Result<TextFile, String> {
+    let p = resolve(&cwd, &path);
+    let meta = std::fs::metadata(&p).map_err(|e| e.to_string())?;
+    if !meta.is_file() || meta.len() > 1 << 20 {
+        return Err("Not a text file of up to 1 MB".into());
+    }
+    let text = String::from_utf8(std::fs::read(&p).map_err(|e| e.to_string())?).map_err(|_| "Not a text file")?;
+    if text.contains('\0') {
+        return Err("Not a text file".into());
+    }
+    Ok(TextFile { path: p.to_string_lossy().into(), text })
+}
+
 /// The shell to run: the one chosen in Settings, else the user's login shell / PowerShell.
 fn shell_command(chosen: &str) -> CommandBuilder {
     let program = match chosen.trim() {
@@ -550,7 +572,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             list_fonts,
-            pty_spawn, pty_write, pty_resize, pty_kill, load_json, save_json, pty_running, pty_snapshot, pty_kill_all, quit, hooks::hooks_status, hooks::hooks_set, history::shell_history, git::git_changes, paths_exist, reveal_path, preview::preview_open, preview::preview_place, preview::preview_reload, preview::preview_close
+            pty_spawn, pty_write, pty_resize, pty_kill, load_json, save_json, pty_running, pty_snapshot, pty_kill_all, quit, hooks::hooks_status, hooks::hooks_set, history::shell_history, git::git_changes, paths_exist, reveal_path, read_text, preview::preview_open, preview::preview_place, preview::preview_reload, preview::preview_close
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
@@ -558,6 +580,20 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn read_text_only_reads_text_files() {
+        let dir = std::env::temp_dir().join(format!("terminvox-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("a.md"), "# hi").unwrap();
+        std::fs::write(dir.join("b.bin"), [0u8, 159, 146, 150]).unwrap();
+        let read = |p: &str| tauri::async_runtime::block_on(crate::read_text(dir.to_string_lossy().into(), p.into()));
+        assert_eq!(read("a.md").unwrap().text, "# hi");
+        assert!(read("b.bin").is_err());
+        assert!(read(".").is_err());
+        assert!(read("missing.txt").is_err());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
     #[test]
     #[cfg(unix)]
     fn process_cwd_reads_own_folder() {

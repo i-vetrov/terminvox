@@ -8,6 +8,7 @@
   import Settings from "$lib/Settings.svelte";
   import Diff from "$lib/Diff.svelte";
   import Preview from "$lib/Preview.svelte";
+  import FileView from "$lib/FileView.svelte";
   import { app, status, load, saveNow, activate, splitWith, closePane, focusPane, closeTab, moveTab, previousTab, cycleTab, zoom, nextAttention, addTerm, nextName, findTerm, preview, allTerms, type Term, type Group } from "$lib/store.svelte";
   import { show, showGroup, fitVisible, focusActive, restart, paste, applySettings, termTheme, mode, forcedMode, termForRun, snapshot, find, endFind, found } from "$lib/terms.svelte";
   import { dnd, draggable } from "$lib/dnd.svelte";
@@ -190,17 +191,17 @@
 
   // the changes pane takes room from the terminals: refit them, and give the keyboard back when it closes
   $effect(() => {
-    if (!diffOpen && !preview.url) untrack(focusActive);
+    if (!diffOpen && !preview.url && !preview.file) untrack(focusActive);
     tick().then(fitVisible);
   });
   // the changes pane and the web preview share one place: opening either closes the other
   $effect(() => {
     preview.n;
-    if (preview.url) diffOpen = false;
+    if (preview.url || preview.file) diffOpen = false;
   });
   function toggleDiff() {
     diffOpen = !diffOpen;
-    if (diffOpen) preview.url = null;
+    if (diffOpen) preview.url = preview.file = null;
   }
 
   $effect(() => {
@@ -390,6 +391,7 @@
         </div>
       {/each}
       {#if diffOpen && app.active}<Diff onClose={() => (diffOpen = false)} />{/if}
+      {#if preview.file}<FileView file={preview.file} onClose={() => (preview.file = null)} />{/if}
       {#if preview.url}<Preview onClose={() => (preview.url = null)} covered={!!(quick || hist || naming || editing || editingGroup || settingsOpen || quitting)} />{/if}
       {#if ready && !app.active}
         <div class="empty">

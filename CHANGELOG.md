@@ -6,6 +6,7 @@ Each `## version` section below becomes the text of that GitHub release, and htt
 ## 0.1.6
 
 - Web preview: ⌘⇧-click a web link in a terminal (Ctrl+Shift+click on Windows and Linux) to see the page in a pane beside your terminals, with a phone-sized view. The page is isolated from the app and its storage is private.
+- File preview: ⌘-click (Ctrl+click) a file path to read it beside the terminals, with syntax colors. Markdown files are shown formatted, with a switch to the source.
 
 ## 0.1.5
 

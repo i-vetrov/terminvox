@@ -80,6 +80,12 @@ Processes don't survive app restart, but each terminal reopens where it was:
 
 Click a web link in a terminal to open it in your browser. Click a file or folder path to show it in Finder (Explorer on Windows, the file manager on Linux): a folder is opened, a file is selected in its folder and never run. Only paths that exist on this machine become links; relative ones are looked up in the terminal's current folder. Links the program marks itself (agents do this) work the same way.
 
+### File preview
+
+⌘-click a file path (Ctrl+click on Windows and Linux) to read the file in a pane beside the terminals, in the place of the changes pane. Source code is shown with line numbers and syntax colors. A Markdown file is shown as a formatted page; the Raw button in the header switches to its source and back. The pane is read-only.
+
+It shows text files of up to 1 MB. Anything else (a folder, an image, a bigger file) is shown in the file manager as with a plain click. In a formatted Markdown page, HTML inside the file is shown as text and images are not loaded; web links open in your browser.
+
 ### Web preview
 
 ⌘⇧-click a web link (Ctrl+Shift+click on Windows and Linux) to show the page in a pane beside the terminals, in the place of the changes pane. It only displays pages: there is no address bar, history or bookmarks. The header shows the site you are on, and has buttons for a phone-sized view, opening the page in your browser, reload and close.
